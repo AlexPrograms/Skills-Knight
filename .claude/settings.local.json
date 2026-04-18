@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(~/.local/bin/pnpm install *)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)"
+    ]
+  }
+}

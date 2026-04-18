@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  username          String    @unique
+  passwordHash      String
+  dateOfBirth       DateTime
+  characterClass    CharacterClass @default(KNIGHT)
+  activeSkinId      String?
+  equippedItems     String[]  @default([])
+  totalXp           Int       @default(0)
+  currentLevel      Int       @default(1)
+  streakCount       Int       @default(0)
+  streakLastDate    DateTime?
+  onboardingDone    Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  skillLogs         SkillLog[]
+  skillStats        SkillStat[]
+  achievements      UserAchievement[]
+  ownedCosmetics    UserCosmetic[]
+  quests            UserQuest[]
+  aiInsights        AiInsight[]
+
+  @@map("users")
+}
+
+model SkillLog {
+  id              String    @id @default(cuid())
+  userId          String
+  skillCategory   SkillCategory
+  subSkill        String
+  effortLevel     EffortLevel
+  description     String?
+  enjoymentRating Int?
+  moodTag         String?
+  durationMinutes Int?
+  pointsAwarded   Int
+  loggedAt        DateTime  @default(now())
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedAt])
+  @@index([userId, skillCategory])
+  @@map("skill_logs")
+}
+
+model SkillStat {
+  id            String        @id @default(cuid())
+  userId        String
+  skillCategory SkillCategory
+  subSkill      String
+  totalPoints   Int           @default(0)
+  logCount      Int           @default(0)
+  lastLoggedAt  DateTime?
+  isRusty       Boolean       @default(false)
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillCategory, subSkill])
+  @@map("skill_stats")
+}
+
+model CosmeticItem {
+  id              String        @id @default(cuid())
+  name            String
+  description     String?
+  type            CosmeticType
+  characterClass  CharacterClass?
+  unlockType      UnlockType
+  unlockThreshold Int?
+  isSeasonal      Boolean       @default(false)
+  rarity          Rarity        @default(COMMON)
+  assetUrl        String
+  previewUrl      String?
+
+  ownedBy         UserCosmetic[]
+
+  @@map("cosmetic_items")
+}
+
+model UserCosmetic {
+  id            String       @id @default(cuid())
+  userId        String
+  cosmeticId    String
+  unlockedAt    DateTime     @default(now())
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cosmetic      CosmeticItem @relation(fields: [cosmeticId], references: [id])
+
+  @@unique([userId, cosmeticId])
+  @@map("user_cosmetics")
+}
+
+model Achievement {
+  id              String    @id @default(cuid())
+  name            String
+  description     String
+  category        String
+  iconUrl         String
+  xpReward        Int
+  condition       Json
+
+  earnedBy        UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  earnedAt      DateTime    @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+model UserQuest {
+  id               String      @id @default(cuid())
+  userId           String
+  questType        QuestType
+  title            String
+  description      String
+  targetSkill      SkillCategory?
+  targetCount      Int
+  currentCount     Int         @default(0)
+  rewardXp         Int
+  rewardCosmeticId String?
+  expiresAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime    @default(now())
+
+  user             User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, completedAt])
+  @@map("user_quests")
+}
+
+model AiInsight {
+  id              String      @id @default(cuid())
+  userId          String
+  insightType     InsightType
+  title           String
+  content         String
+  aiSource        AiSource
+  dataHash        String?
+  generatedAt     DateTime    @default(now())
+  readAt          DateTime?
+
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, generatedAt])
+  @@map("ai_insights")
+}
+
+enum CharacterClass {
+  KNIGHT
+  WIZARD
+  ROGUE
+  BARD
+  ENGINEER
+}
+
+enum SkillCategory {
+  SCIENCE
+  TECHNOLOGY
+  CREATIVE
+  HUMANITIES
+  LANGUAGES
+  SOCIAL
+  SPORT
+  PRACTICAL
+}
+
+enum EffortLevel {
+  LIGHT
+  MEDIUM
+  DEEP
+}
+
+enum CosmeticType {
+  HEAD
+  BODY
+  ACCESSORY
+  BACKGROUND
+  EMOTE
+}
+
+enum UnlockType {
+  XP_THRESHOLD
+  STREAK
+  QUEST_REWARD
+  DEFAULT
+  PURCHASE
+}
+
+enum Rarity {
+  COMMON
+  RARE
+  LEGENDARY
+}
+
+enum QuestType {
+  DAILY
+  WEEKLY
+  MILESTONE
+}
+
+enum InsightType {
+  WEEKLY_SUMMARY
+  STRENGTH_IDENTIFIED
+  INTEREST_ALERT
+  CAREER_SUGGESTION
+  STREAK_ENCOURAGEMENT
+  ACTIVITY_FEEDBACK
+}
+
+enum AiSource {
+  LOCAL_GEMMA
+  CLAUDE_API
+}
